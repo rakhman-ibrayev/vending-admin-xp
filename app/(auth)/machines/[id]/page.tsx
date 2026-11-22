@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment } from 'react'
+import { isShelfLayout } from '@/lib/xp-protocol/shelf-layout'
 import { useParams } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
@@ -134,7 +135,6 @@ export default function MachineDetailPage() {
                     {products.length} из {machine.num_slots} товаров
                   </div>
                 </div>
-
               </CardContent>
             </Card>
 
@@ -228,7 +228,11 @@ export default function MachineDetailPage() {
         <TabsContent value="restock">
           <MachineRestock
             machineId={machine.id}
-            slotsCount={machine.num_slots}
+            shelfLayout={
+              isShelfLayout(machine.shelf_layout)
+                ? machine.shelf_layout
+                : [Array.from({ length: machine.num_slots }, (_, i) => i + 1)]
+            }
             machineSerialNumber={machine.serial_number}
           />
         </TabsContent>

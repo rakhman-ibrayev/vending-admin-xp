@@ -9,6 +9,7 @@ import { useProductsList } from '@/entities/products/use-products-list'
 import { MachineCard } from './machine-card'
 import { RestockActionBar } from './restock-action-bar'
 import { cn } from '@/lib/classnames/cn'
+import type { ShelfLayout } from '@/lib/xp-protocol/shelf-layout'
 
 const validationSchema = Yup.object().shape({
   slots: Yup.array().of(
@@ -50,7 +51,8 @@ const validationSchema = Yup.object().shape({
 
 interface MachineRestockProps {
   machineId: number
-  slotsCount: number
+  /** Slots grouped by shelf, top to bottom (vending_machines.shelf_layout). */
+  shelfLayout: ShelfLayout
   machineSerialNumber: string
 }
 
@@ -74,9 +76,11 @@ interface FormData {
 
 const MachineRestock = ({
   machineId,
-  slotsCount,
+  shelfLayout,
   machineSerialNumber
 }: MachineRestockProps) => {
+  const slotsCount = shelfLayout.flat().length
+
   const productsQuery = useProductsList()
   const machineProductsQuery = useVendingMachineProducts(machineId)
   const restockMutation = useRestockVendingMachine(machineSerialNumber)
@@ -188,31 +192,50 @@ const MachineRestock = ({
       onSubmit={formik.handleSubmit}
       className={cn(showActionBar ? 'pb-18' : 'pb-12', 'md:p-0 grid gap-4')}
     >
-      {formik.values.slots.map((slotForm, index) => {
-        const product = slotForm.product
-        const validationError = getSlotValidationError(index)
+      {shelfLayout.map((shelf, shelfIndex) => (
+        <section key={shelfIndex} className="grid gap-2">
+          <h3 className="text-muted-foreground text-sm font-medium">
+            Полка {shelfIndex + 1}
+          </h3>
+          <div
+            className={cn(
+              'grid gap-4',
+              shelf.length > 1 && 'md:grid-cols-2',
+              shelf.length > 2 && 'xl:grid-cols-3'
+            )}
+          >
+            {shelf.map(slotNumber => {
+              // Slots run 1..N, so slot N is form entry N-1.
+              const index = slotNumber - 1
+              const slotForm = formik.values.slots[index]
+              if (!slotForm) return null
+              const product = slotForm.product
+              const validationError = getSlotValidationError(index)
 
-        return (
-          <MachineCard
-            key={slotForm.slotNumber}
-            index={index}
-            productId={product?.id || 0}
-            productName={product?.name || ''}
-            productSku={product?.sku || ''}
-            productPrice={product?.price || 0}
-            productStock={product?.stock || 0}
-            isEmpty={!product}
-            restockQty={slotForm.restockQty || 0}
-            maxCapacity={slotForm.maxCapacity}
-            validationError={validationError}
-            onProductChange={handleProductChange}
-            onRemoveProduct={handleRemoveProduct}
-            onRestockQtyChange={handleRestockQtyChange}
-            onMaxCapacityChange={handleMaxCapacityChange}
-            fillSlotToMax={handleFillSlot}
-          />
-        )
-      })}
+              return (
+                <MachineCard
+                  key={slotForm.slotNumber}
+                  index={index}
+                  productId={product?.id || 0}
+                  productName={product?.name || ''}
+                  productSku={product?.sku || ''}
+                  productPrice={product?.price || 0}
+                  productStock={product?.stock || 0}
+                  isEmpty={!product}
+                  restockQty={slotForm.restockQty || 0}
+                  maxCapacity={slotForm.maxCapacity}
+                  validationError={validationError}
+                  onProductChange={handleProductChange}
+                  onRemoveProduct={handleRemoveProduct}
+                  onRestockQtyChange={handleRestockQtyChange}
+                  onMaxCapacityChange={handleMaxCapacityChange}
+                  fillSlotToMax={handleFillSlot}
+                />
+              )
+            })}
+          </div>
+        </section>
+      ))}
 
       {showActionBar && (
         <RestockActionBar

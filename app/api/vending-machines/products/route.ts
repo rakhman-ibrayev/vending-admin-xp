@@ -13,7 +13,10 @@ interface MachineProductResponse {
   created_at: string
   products: {
     id: number
+    /** Russian name (from 1C). */
     name: string
+    /** Kazakh name, or null if not translated yet; the kiosk falls back to `name`. */
+    name_kk: string | null
     price: number
     sku: string
     image: string | null
@@ -41,6 +44,7 @@ async function getMachineProducts(
         products (
           id,
           name,
+          name_kk,
           price,
           sku,
           image,

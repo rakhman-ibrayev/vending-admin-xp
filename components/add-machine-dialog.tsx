@@ -12,14 +12,16 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  ErrorMessage,
-  useFormik,
-  FormikProvider,
-  type FormikConfig
-} from 'formik'
+import { ErrorMessage, useFormik, FormikProvider } from 'formik'
 import * as Yup from 'yup'
-import { XP_MAX_SLOTS } from '@/lib/xp-protocol/constants'
+import {
+  DEFAULT_SHELF_LAYOUT,
+  countsToLayout,
+  layoutToCounts,
+  movedSlots,
+  type ShelfLayout
+} from '@/lib/xp-protocol/shelf-layout'
+import { ShelfLayoutEditor } from '@/components/shelf-layout-editor'
 
 export interface FormData {
   serial_number: string
@@ -33,13 +35,16 @@ export interface FormData {
   stop_bits: number
   latitude?: number
   longitude?: number
-  num_slots: number
+  shelf_layout: ShelfLayout
   technician_password: string
   support_contacts: string
   surveillance_url?: string
 }
 
-const initialValues: FormData = {
+/** The layout is edited as the number of coils on each shelf, top to bottom. */
+type FormValues = Omit<FormData, 'shelf_layout'> & { shelf_layout: number[] }
+
+const initialValues: Omit<FormData, 'shelf_layout'> = {
   serial_number: '',
   name: '',
   location: '',
@@ -48,7 +53,6 @@ const initialValues: FormData = {
   parity: 0,
   data_bits: 8,
   stop_bits: 1,
-  num_slots: 10,
   technician_password: '',
   support_contacts: ''
 }
@@ -65,13 +69,10 @@ const validationSchema = Yup.object().shape({
   stop_bits: Yup.number().required('Обязательное поле'),
   latitude: Yup.number(),
   longitude: Yup.number(),
-  num_slots: Yup.number()
-    .integer('Должно быть целым числом')
-    .min(1, 'Минимум 1')
-    .max(
-      XP_MAX_SLOTS,
-      `Максимум ${XP_MAX_SLOTS} (контроллер XP: 10 рядов × 10 колонок)`
-    )
+  shelf_layout: Yup.array()
+    .of(Yup.number().integer().min(1).max(10).required())
+    .min(1, 'Нужна хотя бы одна полка')
+    .max(10, 'Максимум 10 полок (контроллер XP)')
     .required('Обязательное поле'),
   technician_password: Yup.string().required('Обязательное поле'),
   support_contacts: Yup.string().required('Обязательное поле'),
@@ -82,8 +83,13 @@ interface AddMachineDialogProps {
   open: boolean
   onClose: () => void
   defaultValues?: Partial<FormData>
-  onSubmit: FormikConfig<FormData>['onSubmit']
+  onSubmit: (values: FormData) => Promise<void> | void
   isEditing?: boolean
+  /**
+   * Slots that hold a product (editing only). A layout change may not move
+   * them to another coil or remove them, since the product stays on its slot.
+   */
+  occupiedSlots?: number[]
 }
 
 export function AddMachineDialog({
@@ -91,12 +97,36 @@ export function AddMachineDialog({
   onClose,
   defaultValues,
   onSubmit,
-  isEditing = false
+  isEditing = false,
+  occupiedSlots = []
 }: AddMachineDialogProps) {
-  const formik = useFormik<FormData>({
-    initialValues: { ...initialValues, ...defaultValues },
+  const savedLayout = defaultValues?.shelf_layout ?? DEFAULT_SHELF_LAYOUT
+
+  const formik = useFormik<FormValues>({
+    initialValues: {
+      ...initialValues,
+      ...defaultValues,
+      shelf_layout: layoutToCounts(savedLayout)
+    },
     validationSchema,
-    onSubmit
+    validate: values => {
+      const moved = movedSlots(
+        savedLayout,
+        countsToLayout(values.shelf_layout),
+        occupiedSlots
+      )
+      return moved.length
+        ? {
+            shelf_layout: `Это изменение сдвинет или удалит слоты с товаром: ${moved.join(', ')}. Сначала уберите из них товар во вкладке «Пополнение».`
+          }
+        : {}
+    },
+    onSubmit: async values => {
+      await onSubmit({
+        ...values,
+        shelf_layout: countsToLayout(values.shelf_layout)
+      })
+    }
   })
 
   useEffect(() => {
@@ -209,21 +239,25 @@ export function AddMachineDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="num_slots">Количество слотов *</Label>
-              <Input
-                id="num_slots"
-                name="num_slots"
-                type="number"
-                value={formik.values.num_slots}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                placeholder="10"
+              <Label>Полки и спирали *</Label>
+              <p className="text-muted-foreground text-xs">
+                Полки сверху вниз и сколько спиралей на каждой. Номера слотов
+                проставляются автоматически, как наклейки на полках.
+              </p>
+              <ShelfLayoutEditor
+                value={formik.values.shelf_layout}
+                onChange={counts => {
+                  formik.setFieldValue('shelf_layout', counts)
+                  formik.setFieldTouched('shelf_layout', true, false)
+                }}
+                occupiedSlots={occupiedSlots}
               />
-              <ErrorMessage
-                name="num_slots"
-                component="div"
-                className="text-destructive text-xs"
-              />
+              {formik.touched.shelf_layout &&
+                typeof formik.errors.shelf_layout === 'string' && (
+                  <div className="text-destructive text-xs">
+                    {formik.errors.shelf_layout}
+                  </div>
+                )}
             </div>
 
             <div className="space-y-2">

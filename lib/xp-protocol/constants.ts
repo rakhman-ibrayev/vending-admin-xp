@@ -1,5 +1,3 @@
-// The XP controller addresses motors as 1-based row/column, up to 10 rows x 10
-// columns. The kiosk maps slot_index -> row/col (10 columns per row) and builds
-// the serial frame itself (vending-xp/services/xp-frame.ts); the backend only
-// needs the addressable slot limit for validation.
-export const XP_MAX_SLOTS = 100
+/** The XP controller addresses motors as 10 rows x 10 columns (0x01-0x0A each). */
+export const XP_MAX_ROWS = 10
+export const XP_MAX_COLS = 10

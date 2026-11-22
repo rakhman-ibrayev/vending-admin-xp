@@ -1,4 +1,5 @@
 import { createDangerousServerClient } from './dangerous-server'
+import type { Json } from './database.types'
 
 export interface Machine {
   id: number
@@ -6,6 +7,7 @@ export interface Machine {
   serial_number: string
   status: string
   num_slots: number
+  shelf_layout: Json
 }
 
 /**
@@ -26,7 +28,7 @@ export async function authenticateMachine(
 
     const { data: machine, error } = await supabase
       .from('vending_machines')
-      .select('id, name, serial_number, status, num_slots')
+      .select('id, name, serial_number, status, num_slots, shelf_layout')
       .eq('serial_number', serialNumber)
       .single()
 

@@ -4,6 +4,11 @@ import { AddMachineDialog } from '@/components/add-machine-dialog'
 import { Button } from '@/components/ui/button'
 import { useUpdateVendingMachine } from '@/entities/vending-machines/use-update-vending-machine'
 import { useVendingMachine } from '@/entities/vending-machines/use-vending-machine'
+import { useVendingMachineProducts } from '@/entities/vending-machines/use-vending-machine-products'
+import {
+  DEFAULT_SHELF_LAYOUT,
+  isShelfLayout
+} from '@/lib/xp-protocol/shelf-layout'
 import { Edit } from 'lucide-react'
 import { useState } from 'react'
 
@@ -16,6 +21,10 @@ const EditMachine = ({ machineId }: EditMachineProps) => {
 
   const machineQuery = useVendingMachine(machineId)
   const updateMutation = useUpdateVendingMachine()
+  const productsQuery = useVendingMachineProducts(machineId)
+  const occupiedSlots = (productsQuery.data?.data ?? []).map(
+    slot => slot.slot_index
+  )
 
   if (machineQuery.isLoading || !machineQuery.data) {
     return null
@@ -31,6 +40,7 @@ const EditMachine = ({ machineId }: EditMachineProps) => {
 
       <AddMachineDialog
         isEditing
+        occupiedSlots={occupiedSlots}
         open={editDialogOpen}
         onClose={() => setEditDialogOpen(false)}
         defaultValues={{
@@ -39,7 +49,9 @@ const EditMachine = ({ machineId }: EditMachineProps) => {
           location: machine.location || '',
           latitude: machine.latitude || undefined,
           longitude: machine.longitude || undefined,
-          num_slots: machine.num_slots || 0,
+          shelf_layout: isShelfLayout(machine.shelf_layout)
+            ? machine.shelf_layout
+            : DEFAULT_SHELF_LAYOUT,
           // Pass the stored serial settings so saving an edit doesn't reset
           // them to the dialog's new-machine defaults.
           baud_rate: machine.baud_rate,

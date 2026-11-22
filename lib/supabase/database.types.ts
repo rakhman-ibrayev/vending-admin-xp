@@ -197,6 +197,7 @@ export type Database = {
           id: number
           image: string | null
           name: string
+          name_kk: string | null
           price: number
           sku: string
           stock: number
@@ -208,6 +209,7 @@ export type Database = {
           id?: number
           image?: string | null
           name: string
+          name_kk?: string | null
           price: number
           sku: string
           stock: number
@@ -219,6 +221,7 @@ export type Database = {
           id?: number
           image?: string | null
           name?: string
+          name_kk?: string | null
           price?: number
           sku?: string
           stock?: number
@@ -242,6 +245,7 @@ export type Database = {
           num_slots: number
           parity: number
           serial_number: string
+          shelf_layout: Json
           status: Database["public"]["Enums"]["machine_status"]
           stop_bits: number
           support_contacts: string | null
@@ -263,6 +267,7 @@ export type Database = {
           num_slots?: number
           parity?: number
           serial_number: string
+          shelf_layout?: Json
           status?: Database["public"]["Enums"]["machine_status"]
           stop_bits?: number
           support_contacts?: string | null
@@ -284,6 +289,7 @@ export type Database = {
           num_slots?: number
           parity?: number
           serial_number?: string
+          shelf_layout?: Json
           status?: Database["public"]["Enums"]["machine_status"]
           stop_bits?: number
           support_contacts?: string | null

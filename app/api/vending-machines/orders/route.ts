@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { XP_MAX_SLOTS } from '@/lib/xp-protocol/constants'
+import { isShelfLayout, slotAddress } from '@/lib/xp-protocol/shelf-layout'
 import { createDangerousServerClient } from '@/lib/supabase/dangerous-server'
 import { withMachineAuth } from '@/lib/supabase/machine-decorator'
 import type { Machine } from '@/lib/supabase/machine-auth'
@@ -17,19 +17,24 @@ async function createOrder(
     const body: CreateOrderRequest = await req.json()
     const { slot_index } = body
 
-    // Validate input: 1-based slot within the machine's configured slot count
-    // and within what the XP controller can address (10 rows x 10 columns).
-    const maxSlot = Math.min(machine.num_slots, XP_MAX_SLOTS)
+    // The kiosk addresses the motor from the shelf layout, so a machine
+    // without a valid one can't vend anything.
+    if (!isShelfLayout(machine.shelf_layout)) {
+      return NextResponse.json(
+        { success: false, message: 'Machine shelf layout is not configured' },
+        { status: 409 }
+      )
+    }
+
+    // Validate input: the slot must exist in the machine's shelf layout.
     if (
       typeof slot_index !== 'number' ||
-      !Number.isInteger(slot_index) ||
-      slot_index < 1 ||
-      slot_index > maxSlot
+      !slotAddress(machine.shelf_layout, slot_index)
     ) {
       return NextResponse.json(
         {
           success: false,
-          message: `slot_index must be an integer between 1 and ${maxSlot}`
+          message: `slot_index must be one of the machine's slots (1-${machine.num_slots})`
         },
         { status: 400 }
       )

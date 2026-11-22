@@ -31,6 +31,7 @@ import { useProductsList } from '@/entities/products/use-products-list'
 import { useProductSalesByDay } from '@/entities/analytics/use-product-sales-by-day'
 import { ProductStatusBadge } from '@/components/product-status-badge'
 import { formatPrice } from '@/lib/prices/format-price'
+import { EditProductNameKk } from '@/features/edit-product-name-kk'
 
 export default function InventoryPage() {
   const productsQuery = useProductsList()
@@ -71,6 +72,7 @@ export default function InventoryPage() {
     productsQuery.data?.products.map(product => ({
       id: product.id,
       name: product.name,
+      nameKk: product.name_kk,
       category: product.category || '',
       price: product.price,
       totalStock: product.stock,
@@ -92,6 +94,7 @@ export default function InventoryPage() {
   const filteredProducts = products.filter(product => {
     const matchesSearch =
       product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (product.nameKk ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       product.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
       product.id.toString().includes(searchTerm.toLowerCase())
 
@@ -306,6 +309,11 @@ export default function InventoryPage() {
                   <TableRow key={product.id}>
                     <TableCell>
                       <div className="font-medium">{product.name}</div>
+                      <EditProductNameKk
+                        productId={product.id}
+                        name={product.name}
+                        nameKk={product.nameKk}
+                      />
                     </TableCell>
 
                     <TableCell>{formatPrice(product.price)}</TableCell>
